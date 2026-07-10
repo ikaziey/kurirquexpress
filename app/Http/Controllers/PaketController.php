@@ -4,20 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Models\Paket;
-use App\Services\GeminiService;
+use App\Models\MasterResi;
 use App\Services\FonnteService;
+use Picqer\Barcode\BarcodeGeneratorPNG;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class PaketController extends Controller
 {
-    protected GeminiService $gemini;
     protected FonnteService $fonnte;
 
-    public function __construct(GeminiService $gemini, FonnteService $fonnte)
+    public function __construct(FonnteService $fonnte)
     {
-        $this->gemini = $gemini;
         $this->fonnte = $fonnte;
     }
 
@@ -60,50 +59,48 @@ class PaketController extends Controller
     }
 
     /**
-     * Store new scanned package (can be OCR image, barcode scan, or manual form)
+     * Generate Code 128 Barcode Image
+     */
+    public function barcode($no_resi)
+    {
+        $generator = new BarcodeGeneratorPNG();
+        $barcode = $generator->getBarcode($no_resi, $generator::TYPE_CODE_128, 2, 60);
+        
+        return response($barcode)->header('Content-type', 'image/png');
+    }
+
+    /**
+     * Store new scanned package (can be camera scanner, usb scanner, or manual form)
      */
     public function store(Request $request)
     {
         $request->validate([
             'scan_metode' => 'required|in:kamera,usb_scanner,manual',
-            'no_resi' => 'nullable|string|max:50',
+            'no_resi' => 'required|string|max:50',
             'ekspedisi' => 'nullable|string',
             'nilai_cod' => 'nullable|numeric|min:0',
             'customer_nama' => 'nullable|string|max:150',
             'customer_wa' => 'nullable|string|max:20',
             'customer_alamat' => 'nullable|string',
             'customer_kecamatan' => 'nullable|string|max:100',
-            'receipt_image' => 'nullable|image|max:5120', // Max 5MB
         ]);
 
-        $data = [];
-
-        if ($request->hasFile('receipt_image')) {
-            // Store file temporarily and parse with Gemini AI
-            $path = $request->file('receipt_image')->store('temp_labels');
-            $fullPath = storage_path('app/private/' . $path);
-            
-            // Run AI Parsing
-            $data = $this->gemini->parseReceipt($fullPath);
-            
-            // Clean up private file
-            Storage::delete($path);
-        } else {
-            // Manual form input or USB barcode scan
-            $data = [
-                'no_resi' => $request->input('no_resi'),
-                'ekspedisi' => $request->input('ekspedisi', 'JNT'),
-                'nilai_cod' => $request->input('nilai_cod', 0),
-                'nama' => $request->input('customer_nama'),
-                'no_wa' => $request->input('customer_wa'),
-                'alamat' => $request->input('customer_alamat'),
-                'kecamatan' => $request->input('customer_kecamatan'),
-            ];
-        }
+        $data = [
+            'no_resi' => $request->input('no_resi'),
+            'ekspedisi' => $request->input('ekspedisi') ?: 'JNT',
+            'nilai_cod' => $request->input('nilai_cod') ?: 0,
+            'nama' => $request->input('customer_nama'),
+            'no_wa' => $request->input('customer_wa'),
+            'alamat' => $request->input('customer_alamat'),
+            'kecamatan' => $request->input('customer_kecamatan'),
+        ];
 
         // Validate data presence
         if (empty($data['no_resi']) || empty($data['nama']) || empty($data['no_wa'])) {
-            return back()->withErrors(['error' => 'AI Gagal membaca resi secara detail atau data manual kurang lengkap. Silakan coba lagi atau input manual.']);
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'error' => 'Data kurang lengkap. Silakan coba lagi atau input manual.'], 400);
+            }
+            return back()->withErrors(['error' => 'Data kurang lengkap. Silakan coba lagi atau input manual.']);
         }
 
         // Find or create customer
@@ -122,6 +119,9 @@ class PaketController extends Controller
         // Check if package already exists
         $existing = Paket::where('no_resi', $data['no_resi'])->first();
         if ($existing) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'error' => "Paket dengan nomor resi {$data['no_resi']} sudah terdaftar."], 400);
+            }
             return back()->withErrors(['error' => "Paket dengan nomor resi {$data['no_resi']} sudah ada di database."]);
         }
 
@@ -147,6 +147,12 @@ class PaketController extends Controller
         // Update status to DITERIMA after notification is sent
         $paket->update(['status' => 'DITERIMA']);
 
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true, 
+                'message' => "Paket resi {$paket->no_resi} berhasil didaftarkan dan notifikasi WA otomatis terkirim!"
+            ]);
+        }
         return redirect()->route('dashboard')->with('success', "Paket resi {$paket->no_resi} berhasil didaftarkan dan notifikasi WA otomatis terkirim!");
     }
 

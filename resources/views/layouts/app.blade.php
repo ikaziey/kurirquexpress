@@ -5,6 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Kurirqu Express Hub') - WhatsApp Auto Reply</title>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <style>
+        .autocomplete-item {
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border-color, rgba(255,255,255,0.1));
+            color: var(--text-primary, #e2e8f0);
+        }
+        .autocomplete-item:hover {
+            background-color: rgba(99, 102, 241, 0.2);
+        }
+        .autocomplete-item-name {
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .autocomplete-item-detail {
+            font-size: 11px;
+            color: var(--text-secondary, #94a3b8);
+        }
+    </style>
     @yield('styles')
 </head>
 <body>
@@ -37,12 +56,20 @@
                 </div>
 
                 <ul class="nav-links">
+                    <li class="nav-item {{ request()->routeIs('master-resi.*') ? 'active' : '' }}">
+                        <a href="{{ route('master-resi.index') }}">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
+                            </svg>
+                            Data Pelanggan
+                        </a>
+                    </li>
                     <li class="nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                         <a href="{{ route('dashboard') }}">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
                             </svg>
-                            Warehouse Panel
+                            Registrasi Paket
                         </a>
                     </li>
                     <li class="nav-item {{ request()->routeIs('manifests.*') ? 'active' : '' }}">
@@ -97,6 +124,101 @@
             @yield('content')
         </main>
     </div>
+    <script>
+        function initCustomerAutocomplete(inputId, listId, url, mapping) {
+            const customerInput = document.getElementById(inputId);
+            const autocompleteList = document.getElementById(listId);
+            if (!customerInput || !autocompleteList) return;
+
+            let searchTimeout = null;
+
+            customerInput.addEventListener('input', function() {
+                clearTimeout(searchTimeout);
+                const query = this.value;
+                
+                if (!query || query.length < 2) {
+                    autocompleteList.style.display = 'none';
+                    return;
+                }
+
+                searchTimeout = setTimeout(() => {
+                    fetch(`${url}?q=${encodeURIComponent(query)}`, {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    })
+                        .then(response => {
+                            if (!response.ok) throw new Error('Network response was not ok');
+                            return response.json();
+                        })
+                        .then(data => {
+                            autocompleteList.innerHTML = '';
+                            if (data.length > 0) {
+                                data.forEach(customer => {
+                                    const item = document.createElement('div');
+                                    item.className = 'autocomplete-item';
+                                    item.innerHTML = `
+                                        <div class="autocomplete-item-name">${customer.nama || ''}</div>
+                                        <div class="autocomplete-item-detail">WA: ${customer.no_wa || '-'} | Kec: ${customer.kecamatan || '-'}</div>
+                                    `;
+                                    item.addEventListener('click', function() {
+                                        if (mapping.nama && document.getElementById(mapping.nama)) document.getElementById(mapping.nama).value = customer.nama || '';
+                                        if (mapping.wa && document.getElementById(mapping.wa)) document.getElementById(mapping.wa).value = customer.no_wa || '';
+                                        if (mapping.kecamatan && document.getElementById(mapping.kecamatan)) document.getElementById(mapping.kecamatan).value = customer.kecamatan || '';
+                                        if (mapping.alamat && document.getElementById(mapping.alamat)) document.getElementById(mapping.alamat).value = customer.alamat || '';
+                                        autocompleteList.style.display = 'none';
+                                    });
+                                    autocompleteList.appendChild(item);
+                                });
+                                autocompleteList.style.display = 'block';
+                            } else {
+                                autocompleteList.style.display = 'none';
+                            }
+                        })
+                        .catch(err => {
+                            console.error('Error fetching customers:', err);
+                            autocompleteList.style.display = 'none';
+                        });
+                }, 300);
+            });
+
+            document.addEventListener('click', function (e) {
+                if (e.target !== customerInput && e.target !== autocompleteList && !autocompleteList.contains(e.target)) {
+                    autocompleteList.style.display = 'none';
+                }
+            });
+        }
+
+        // Global Ekspedisi Detection Logic
+        function detectEkspedisi(resi) {
+            if (!resi) return '';
+            resi = resi.toUpperCase().trim();
+            
+            const prefixes = [
+                { prefix: 'JNT', value: 'JNT' },
+                { prefix: 'JP', value: 'JNT' },
+                { prefix: 'JX', value: 'JNT' },
+                { prefix: 'JNE', value: 'JNE' },
+                { prefix: 'SPXID', value: 'SHOPEE_EXPRESS' },
+                { prefix: 'NLID', value: 'NINJA_EXPRESS' },
+                { prefix: 'POS', value: 'POS_INDONESIA' },
+                { prefix: 'ID', value: 'ID_EXPRESS' },
+                { prefix: 'TIKI', value: 'TIKI' },
+                { prefix: 'ANT', value: 'ANTERAJA' },
+                { prefix: 'SICEPAT', value: 'SICEPAT' },
+                { prefix: 'SAP', value: 'SAP_EXPRESS' },
+                { prefix: 'LION', value: 'LION_PARCEL' }
+            ];
+
+            for (let i = 0; i < prefixes.length; i++) {
+                if (resi.startsWith(prefixes[i].prefix)) {
+                    return prefixes[i].value;
+                }
+            }
+            return '';
+        }
+    </script>
     @yield('scripts')
 </body>
 </html>

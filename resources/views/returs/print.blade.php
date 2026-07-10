@@ -50,17 +50,9 @@
             margin-bottom: 12px;
         }
 
-        .mock-barcode {
+        .barcode-image {
             height: 60px;
-            display: flex;
-            justify-content: center;
-            gap: 2px;
             margin-bottom: 6px;
-        }
-
-        .mock-barcode div {
-            background-color: #000000;
-            height: 100%;
         }
 
         .resi-text {
@@ -157,30 +149,8 @@
             </div>
 
             <div class="barcode-section">
-                <!-- Generate a mock barcode of varying widths -->
-                <div class="mock-barcode">
-                    <div style="width: 2px;"></div>
-                    <div style="width: 4px;"></div>
-                    <div style="width: 1px;"></div>
-                    <div style="width: 3px;"></div>
-                    <div style="width: 1px;"></div>
-                    <div style="width: 5px;"></div>
-                    <div style="width: 2px;"></div>
-                    <div style="width: 3px;"></div>
-                    <div style="width: 1px;"></div>
-                    <div style="width: 4px;"></div>
-                    <div style="width: 2px;"></div>
-                    <div style="width: 1px;"></div>
-                    <div style="width: 3px;"></div>
-                    <div style="width: 5px;"></div>
-                    <div style="width: 2px;"></div>
-                    <div style="width: 1px;"></div>
-                    <div style="width: 4px;"></div>
-                    <div style="width: 3px;"></div>
-                    <div style="width: 2px;"></div>
-                    <div style="width: 1px;"></div>
-                    <div style="width: 5px;"></div>
-                </div>
+                <!-- Generate real barcode using JsBarcode (Frontend) -->
+                <svg id="barcode-canvas" class="barcode-image"></svg>
                 <div class="resi-text">{{ $retur->no_resi_retur ?: 'RTN-' . $retur->paket->no_resi }}</div>
             </div>
 
@@ -214,15 +184,25 @@
             </div>
 
             <div class="footer-note">
-                Dicetak otomatis oleh Sistem AI Kurirqu Express.<br>
+                Dicetak otomatis oleh Sistem Kurirqu Express.<br>
                 Tanggal: {{ $retur->tgl_retur->format('d-m-Y H:i') }}
             </div>
         </div>
     </div>
 
     <!-- Automatically open print dialog -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
     <script>
         window.onload = function() {
+            // Generate Barcode
+            JsBarcode("#barcode-canvas", "{{ $retur->no_resi_retur ?: 'RTN-' . $retur->paket->no_resi }}", {
+                format: "CODE128",
+                width: 2,
+                height: 60,
+                displayValue: false,
+                margin: 0
+            });
+
             setTimeout(function() {
                 window.print();
             }, 500);

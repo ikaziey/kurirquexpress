@@ -5,7 +5,7 @@
 @section('content')
 <div class="content-header">
     <div>
-        <h1 class="page-title">Warehouse Panel</h1>
+        <h1 class="page-title">Registrasi Paket</h1>
         <p class="page-subtitle">Penerimaan paket gudang Sumenep & integrasi WhatsApp otomatis.</p>
     </div>
 </div>
@@ -45,7 +45,7 @@
                 </svg>
             </div>
         </div>
-        <div class="stat-value">{{ $stats['siap_kirim'] }}</div>
+        <div class  ="stat-value">{{ $stats['siap_kirim'] }}</div>
     </div>
 
     <div class="stat-card glass glass-interactive">
@@ -80,8 +80,8 @@
 
         <!-- Scan Tabs -->
         <div style="display: flex; gap: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 24px;">
-            <button onclick="switchTab('ai')" id="tab-ai-btn" class="btn btn-secondary" style="padding: 10px 16px; font-size: 13px;">
-                🧠 AI Scan Resi (Kamera/Gambar)
+            <button onclick="switchTab('upload')" id="tab-upload-btn" class="btn btn-secondary" style="padding: 10px 16px; font-size: 13px;">
+                📁 Upload Screenshot Barcode
             </button>
             <button onclick="switchTab('manual')" id="tab-manual-btn" class="btn btn-secondary" style="padding: 10px 16px; font-size: 13px;">
                 ⌨️ Scanner USB / Input Manual
@@ -94,47 +94,41 @@
             </div>
         @endif
 
-        <!-- AI Scan Tab Content -->
-        <div id="tab-ai-content">
-            <form action="{{ route('pakets.store') }}" method="POST" enctype="multipart/form-data">
-                @csrf
-                <input type="hidden" name="scan_metode" value="kamera">
+        <div id="scan-alert-container" style="display: none; padding: 12px 16px; border-radius: 12px; font-size: 13px; margin-bottom: 24px;"></div>
 
-                <div class="form-group">
-                    <label class="form-label">Ambil Foto / Upload Gambar Resi</label>
-                    <div class="scan-area" onclick="document.getElementById('receipt_image').click()">
-                        <div class="scan-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 32px; height: 32px;">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.115-.744.074-1.08-.039M2.201 13.9a3.75 3.75 0 0 0 4.148 4.149M12 21a9.003 9.003 0 0 0 8.354-5.646M2.063 8.384a9.003 9.003 0 0 1 8.354-5.646M12 3a9 9 0 0 0-8.354 5.646M21.937 15.616a9 9 0 0 0-8.354 5.646M12 21a9.003 9.003 0 0 1-8.354-5.646M12 3a9.003 9.003 0 0 1 8.354 5.646M12 21v-3m0 3a9 9 0 0 0 8.354-5.646M12 3v3m0-3A9.003 9.003 0 0 0 3.646 8.646M12 3a9 9 0 0 1 8.354 5.646m0 0a3.75 3.75 0 0 1-4.148 4.149M21.937 15.616A9.003 9.003 0 0 1 12 21M21.937 15.616a9 9 0 0 0-8.354-5.646m8.354 5.646V12m0 0a3.75 3.75 0 0 0-4.148-4.149" />
-                            </svg>
-                        </div>
-                        <p style="font-weight: 600; font-size: 14px; margin-bottom: 4px;">Pilih Gambar Resi</p>
-                        <p style="color: var(--text-secondary); font-size: 12px;">Mendukung PNG, JPG atau JPEG hingga 5MB</p>
-                        <input type="file" name="receipt_image" id="receipt_image" style="display: none;" onchange="previewImage(this)" required>
-                    </div>
-                </div>
-
-                <!-- Preview Area -->
-                <div id="image-preview-container" style="display: none; margin-bottom: 20px; text-align: center;">
-                    <img id="image-preview" src="#" alt="Preview" style="max-height: 220px; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
-                </div>
-
-                <div style="background: rgba(99, 102, 241, 0.05); border: 1px solid rgba(99, 102, 241, 0.15); padding: 16px; border-radius: 12px; margin-bottom: 24px;">
-                    <p style="font-size: 13px; font-weight: 500; color: #a5b4fc; display: flex; align-items: center; gap: 8px;">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 18px; height: 18px;">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 1 1 1.063 1.062L12 13.009v1.491m0-7.496H12m.007 11.75c4.97 0 9-4.03 9-9s-4.03-9-9-9-9 4.03-9 9 4.03 9 9 9Z" />
+        <!-- Upload Scan Tab Content -->
+        <div id="tab-upload-content">
+            <div style="background: rgba(99, 102, 241, 0.05); border: 1px solid rgba(99, 102, 241, 0.15); padding: 16px; border-radius: 12px; margin-bottom: 16px;">
+                <p style="font-size: 13px; font-weight: 500; color: #a5b4fc; display: flex; align-items: center; gap: 8px;">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 18px; height: 18px;">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 1 1 1.063 1.062L12 13.009v1.491m0-7.496H12m.007 11.75c4.97 0 9-4.03 9-9s-4.03-9-9-9-9 4.03-9 9 4.03 9 9 9Z" />
+                    </svg>
+                    Informasi Barcode Scanner Lokal
+                </p>
+                <p style="font-size: 12px; color: var(--text-secondary); margin-top: 6px; line-height: 1.4;">
+                    Pilih gambar screenshot yang berisi barcode Code 128 resi pengiriman. Sistem akan mendeteksi nomor resi tanpa AI dan mendaftarkan paket otomatis.
+                </p>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Upload Gambar / Screenshot Resi</label>
+                <div class="scan-area" onclick="document.getElementById('barcode_image_input').click()">
+                    <div class="scan-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 32px; height: 32px;">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.115-.744.074-1.08-.039M2.201 13.9a3.75 3.75 0 0 0 4.148 4.149M12 21a9.003 9.003 0 0 0 8.354-5.646M2.063 8.384a9.003 9.003 0 0 1 8.354-5.646M12 3a9 9 0 0 0-8.354 5.646M21.937 15.616a9 9 0 0 0-8.354 5.646M12 21a9.003 9.003 0 0 1-8.354-5.646M12 3a9.003 9.003 0 0 1 8.354 5.646M12 21v-3m0 3a9 9 0 0 0 8.354-5.646M12 3v3m0-3A9.003 9.003 0 0 0 3.646 8.646M12 3a9 9 0 0 1 8.354 5.646m0 0a3.75 3.75 0 0 1-4.148 4.149M21.937 15.616A9.003 9.003 0 0 1 12 21M21.937 15.616a9 9 0 0 0-8.354-5.646m8.354 5.646V12m0 0a3.75 3.75 0 0 0-4.148-4.149" />
                         </svg>
-                        Informasi AI Scanner
-                    </p>
-                    <p style="font-size: 12px; color: var(--text-secondary); margin-top: 6px; line-height: 1.4;">
-                        Sistem AI akan membaca teks label, mendeteksi nomor resi, nominal COD, nama customer, nomor WhatsApp, alamat lengkap, dan memetakan kecamatan di Sumenep secara otomatis.
-                    </p>
+                    </div>
+                    <p style="font-weight: 600; font-size: 14px; margin-bottom: 4px;">Pilih Gambar Barcode</p>
+                    <p style="color: var(--text-secondary); font-size: 12px;">Mendukung PNG, JPG atau JPEG</p>
+                    <input type="file" id="barcode_image_input" accept="image/*" style="display: none;" onchange="handleFileUpload(event)">
                 </div>
+            </div>
 
-                <button type="submit" class="btn btn-primary" style="width: 100%;">
-                    Kirim & Proses AI OCR
-                </button>
-            </form>
+            <div id="image-preview-container" style="display: none; margin-bottom: 20px; text-align: center;">
+                <img id="image-preview" src="#" alt="Preview" style="max-height: 220px; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+            </div>
+            
+            <div id="reader" style="display: none;"></div>
         </div>
 
         <!-- Manual Scan Tab Content -->
@@ -163,6 +157,7 @@
                         <div class="form-group">
                             <label for="ekspedisi" class="form-label">Ekspedisi</label>
                             <select name="ekspedisi" id="ekspedisi" class="form-control">
+                                <option value="">-- Pilih Ekspedisi --</option>
                                 <option value="JNT">J&T Express</option>
                                 <option value="JNE">JNE Express</option>
                                 <option value="SICEPAT">SiCepat</option>
@@ -171,6 +166,10 @@
                                 <option value="ANTERAJA">Anteraja</option>
                                 <option value="NINJA_EXPRESS">Ninja Express</option>
                                 <option value="POS_INDONESIA">Pos Indonesia</option>
+                                <option value="ID_EXPRESS">ID Express</option>
+                                <option value="TIKI">TIKI</option>
+                                <option value="SAP_EXPRESS">SAP Express</option>
+                                <option value="LION_PARCEL">Lion Parcel</option>
                             </select>
                         </div>
                         <div class="form-group">
@@ -179,9 +178,11 @@
                         </div>
                     </div>
 
-                    <div class="form-group">
-                        <label for="customer_nama" class="form-label">Nama Lengkap Customer</label>
-                        <input type="text" name="customer_nama" id="customer_nama" class="form-control" placeholder="Nama Penerima">
+                    <div class="form-group" style="position: relative;">
+                        <label for="customer_nama" class="form-label">Nama Lengkap Customer (Pencarian)</label>
+                        <input type="text" name="customer_nama" id="customer_nama" class="form-control" placeholder="Ketik nama atau No WA untuk mencari..." autocomplete="off">
+                        <div id="customer-autocomplete-list" class="autocomplete-items" style="display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 99; background: #1e1e2d; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; max-height: 200px; overflow-y: auto; box-shadow: 0 4px 10px rgba(0,0,0,0.5);">
+                        </div>
                     </div>
 
                     <div class="form-row">
@@ -267,6 +268,7 @@
                             </td>
                             <td>
                                 <div style="display: flex; gap: 8px;">
+
                                     @if($paket->status == 'DITERIMA')
                                         <!-- Fast Forward / Trigger Reminder -->
                                         <form action="{{ route('simulator.trigger-reminder', $paket->id) }}" method="POST" title="Simulasikan 2 Jam Lewat (Reminder)">
@@ -306,26 +308,29 @@
 @endsection
 
 @section('scripts')
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 <script>
+    let html5QrCode = null;
+
     function switchTab(tab) {
-        const tabAiBtn = document.getElementById('tab-ai-btn');
+        const tabUploadBtn = document.getElementById('tab-upload-btn');
         const tabManualBtn = document.getElementById('tab-manual-btn');
-        const tabAiContent = document.getElementById('tab-ai-content');
+        const tabUploadContent = document.getElementById('tab-upload-content');
         const tabManualContent = document.getElementById('tab-manual-content');
 
-        if (tab === 'ai') {
-            tabAiBtn.classList.remove('btn-secondary');
-            tabAiBtn.classList.add('btn-primary');
+        if (tab === 'upload') {
+            tabUploadBtn.classList.remove('btn-secondary');
+            tabUploadBtn.classList.add('btn-primary');
             tabManualBtn.classList.remove('btn-primary');
             tabManualBtn.classList.add('btn-secondary');
-            tabAiContent.style.display = 'block';
+            tabUploadContent.style.display = 'block';
             tabManualContent.style.display = 'none';
         } else {
             tabManualBtn.classList.remove('btn-secondary');
             tabManualBtn.classList.add('btn-primary');
-            tabAiBtn.classList.remove('btn-primary');
-            tabAiBtn.classList.add('btn-secondary');
-            tabAiContent.style.display = 'none';
+            tabUploadBtn.classList.remove('btn-primary');
+            tabUploadBtn.classList.add('btn-secondary');
+            tabUploadContent.style.display = 'none';
             tabManualContent.style.display = 'block';
         }
     }
@@ -357,24 +362,104 @@
         }
     }
 
-    function previewImage(input) {
+    function showAlert(message, isError = false) {
+        const container = document.getElementById('scan-alert-container');
+        container.style.display = 'block';
+        container.innerText = message;
+        if (isError) {
+            container.style.background = 'var(--danger-glow)';
+            container.style.border = '1px solid rgba(239, 68, 68, 0.2)';
+            container.style.color = '#fca5a5';
+        } else {
+            container.style.background = 'rgba(16, 185, 129, 0.1)';
+            container.style.border = '1px solid rgba(16, 185, 129, 0.2)';
+            container.style.color = '#34d399';
+        }
+        setTimeout(() => { container.style.display = 'none'; }, 5000);
+    }
+
+    function onScanSuccess(decodedText, decodedResult) {
+        // Play beep sound (optional, browser policies might block this without user interaction)
+        try {
+            let audio = new Audio('data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU' + 'A'.repeat(100)); // dummy beep
+            audio.play().catch(e => {});
+        } catch(e) {}
+
+        showAlert('Barcode terdeteksi: ' + decodedText + ' Silakan lengkapi data customer.', false);
+
+        // Isi form no_resi dan trigger event input untuk deteksi otomatis ekspedisi
+        const noResiInput = document.getElementById('no_resi');
+        noResiInput.value = decodedText;
+        noResiInput.dispatchEvent(new Event('input'));
+        
+        // Pindah ke tab form manual agar admin bisa melanjutkan mengisi customer
+        switchTab('manual');
+        setManualSubMetode('usb_scanner');
+    }
+
+    function handleFileUpload(event) {
+        if (!event.target.files || event.target.files.length === 0) {
+            return;
+        }
+        
+        const file = event.target.files[0];
+        
+        // Show preview
         const previewContainer = document.getElementById('image-preview-container');
         const previewImage = document.getElementById('image-preview');
-        
-        if (input.files && input.files[0]) {
-            const reader = new FileReader();
-            
-            reader.onload = function(e) {
-                previewImage.src = e.target.result;
-                previewContainer.style.display = 'block';
-            }
-            
-            reader.readAsDataURL(input.files[0]);
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            previewImage.src = e.target.result;
+            previewContainer.style.display = 'block';
         }
+        reader.readAsDataURL(file);
+
+        // Scan the file
+        showAlert('Memproses gambar, mohon tunggu...', false);
+        
+        if (!html5QrCode) {
+            html5QrCode = new Html5Qrcode("reader");
+        }
+
+        html5QrCode.scanFile(file, true)
+            .then(decodedText => {
+                onScanSuccess(decodedText, null);
+            })
+            .catch(err => {
+                showAlert('Tidak dapat menemukan barcode pada gambar ini. Silakan coba gambar lain yang lebih jelas.', true);
+            });
     }
 
     // Set default view state
-    switchTab('ai');
+    switchTab('upload');
     setManualSubMetode('usb_scanner');
+
+    // Customer Autocomplete Logic
+    initCustomerAutocomplete('customer_nama', 'customer-autocomplete-list', '{{ route('customers.search') }}', {
+        nama: 'customer_nama',
+        wa: 'customer_wa',
+        kecamatan: 'customer_kecamatan',
+        alamat: 'customer_alamat'
+    });
+
+    // Auto Detect Ekspedisi Logic
+    const noResiInput = document.getElementById('no_resi');
+    const ekspedisiSelect = document.getElementById('ekspedisi');
+    
+    if (noResiInput && ekspedisiSelect) {
+        noResiInput.addEventListener('input', function() {
+            const detectedEkspedisi = detectEkspedisi(this.value);
+            ekspedisiSelect.value = detectedEkspedisi;
+        });
+
+        // Mencegah submit form otomatis saat scanner USB menekan tombol Enter
+        noResiInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                // Pindahkan fokus ke input customer agar admin bisa langsung mengetik
+                document.getElementById('customer_nama').focus();
+            }
+        });
+    }
 </script>
 @endsection

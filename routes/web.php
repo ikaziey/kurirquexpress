@@ -7,6 +7,8 @@ use App\Http\Controllers\PaketController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\ReturController;
 use App\Http\Controllers\WhatsAppSimulatorController;
+use App\Http\Controllers\MasterResiController;
+use App\Http\Controllers\CustomerController;
 
 // Auth Routes
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -24,6 +26,14 @@ Route::middleware(['auth'])->group(function () {
     
     Route::get('/dashboard', [PaketController::class, 'index'])->name('dashboard');
     Route::post('/pakets', [PaketController::class, 'store'])->name('pakets.store');
+    Route::get('/barcode/{no_resi}', [PaketController::class, 'barcode'])->name('barcode.generate');
+
+    // Customer Autocomplete
+    Route::get('/customers/search', [CustomerController::class, 'search'])->name('customers.search');
+
+    // Master Resi
+    Route::get('/master-resi', [MasterResiController::class, 'index'])->name('master-resi.index');
+    Route::post('/master-resi', [MasterResiController::class, 'store'])->name('master-resi.store');
 
     // Manifests
     Route::get('/manifests', [ManifestController::class, 'index'])->name('manifests.index');
